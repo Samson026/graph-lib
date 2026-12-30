@@ -28,12 +28,12 @@ main :: proc() {
 
 	sdl.SetRenderDrawColor(renderer, 255, 0, 0, 255)
 
-  triangle := new_triangle(10, 10, 100, 10, 50, 100)
+	triangle := new_triangle(10, 10, 100, 10, 50, 100)
 
 	event: sdl.Event
 	main_loop: for {
-    draw_triangel(&triangle, renderer)  
-    sdl.RenderPresent(renderer)
+		draw_triangel(&triangle, renderer)
+		sdl.RenderPresent(renderer)
 
 
 		for sdl.PollEvent(&event) {
@@ -42,6 +42,6 @@ main :: proc() {
 			}
 		}
 
-    sdl.Delay(16)
+		sdl.Delay(16)
 	}
 }

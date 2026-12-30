@@ -1,22 +1,13 @@
 package core
 import "core:fmt"
+import "core:math/linalg"
 import "core:os"
 import "core:strconv"
 import "core:strings"
 
-Vert :: struct {
-	x: f32,
-	y: f32,
-	z: f32,
-}
-
-Face :: struct {
-	verts: [3]int,
-}
-
 Obj :: struct {
-	verts: [dynamic]Vert,
-	faces: [dynamic]Face,
+	verts: [dynamic]linalg.Vector3f32,
+	faces: [dynamic][3]int,
 }
 
 delete_obj :: proc(obj: ^Obj) {
@@ -51,13 +42,7 @@ read_obj :: proc(obj_file: string) -> Obj {
 				continue
 			}
 
-			vert := Vert {
-				x = x,
-				y = y,
-				z = z,
-			}
-
-			append(&obj.verts, vert)
+			append(&obj.verts, linalg.Vector3f32{x, y, z})
 
 		case "f":
 			numbers_1 := strings.split(words[1], "/")
@@ -82,11 +67,7 @@ read_obj :: proc(obj_file: string) -> Obj {
 				continue
 			}
 
-			face := Face {
-				verts = {n1, n2, n3},
-			}
-
-			append(&obj.faces, face)
+			append(&obj.faces, [3]int{n1, n2, n3})
 		}
 
 	}
