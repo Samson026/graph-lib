@@ -74,9 +74,3 @@ read_obj :: proc(obj_file: string) -> Obj {
 	return obj
 }
 
-main :: proc() {
-	obj := read_obj("assets/cube.obj")
-	defer delete_obj(&obj)
-	fmt.println("Verts: ", len(obj.verts))
-	fmt.println("Faces: ", len(obj.faces))
-}
