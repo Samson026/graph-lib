@@ -39,11 +39,11 @@ main :: proc() {
 		sdl.SetRenderDrawColor(renderer, 0, 0, 0, 255)
 		sdl.RenderClear(renderer)
 
-		sdl.SetRenderDrawColor(renderer, 255, 0, 0, 255)
+		sdl.SetRenderDrawColor(renderer, 255, 255, 255, 255)
 		draw_obj(&obj, renderer)
 		sdl.RenderPresent(renderer)
 
-		rotate_obj_x(0.01, &obj)
+		rotate_obj_y(0.01, &obj)
 
 
 		for sdl.PollEvent(&event) {
