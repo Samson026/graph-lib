@@ -127,3 +127,9 @@ rotate_obj_y :: proc(angle: f32, obj: ^mesh.Obj) {
 		vert = vert + c
 	}
 }
+
+move_obj :: proc(move: [3]f32, obj: ^mesh.Obj) {
+	for &vert in obj.verts {
+		vert = vert + move
+	}
+}
