@@ -1,7 +1,7 @@
 
 package main
-import "core:fmt"
 import mesh "./core"
+import "core:fmt"
 import sdl "vendor:sdl3"
 
 main :: proc() {
@@ -33,12 +33,17 @@ main :: proc() {
 
 	sdl.SetRenderDrawColor(renderer, 255, 0, 0, 255)
 
-	triangle := new_triangle(10, 10, 100, 10, 50, 100)
 
 	event: sdl.Event
 	main_loop: for {
-		draw_triangel(&triangle, renderer)
+		sdl.SetRenderDrawColor(renderer, 0, 0, 0, 255)
+		sdl.RenderClear(renderer)
+
+		sdl.SetRenderDrawColor(renderer, 255, 0, 0, 255)
+		draw_obj(&obj, renderer)
 		sdl.RenderPresent(renderer)
+
+		rotate_obj_x(0.01, &obj)
 
 
 		for sdl.PollEvent(&event) {
@@ -47,6 +52,6 @@ main :: proc() {
 			}
 		}
 
-		sdl.Delay(16)
+		sdl.Delay(10)
 	}
 }

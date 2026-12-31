@@ -67,7 +67,7 @@ read_obj :: proc(obj_file: string) -> Obj {
 				continue
 			}
 
-			append(&obj.faces, [3]int{n1, n2, n3})
+			append(&obj.faces, [3]int{n1-1, n2-1, n3-1})
 		}
 
 	}
