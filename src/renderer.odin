@@ -9,30 +9,6 @@ SCREEN_HEIGHT := 240.0
 SCREEN_WIDTH := 320.0
 
 draw_triangle :: proc(p1, p2, p3: linalg.Vector2f32, renderer: ^sdl3.Renderer) {
-	dot1 := sdl3.FRect {
-		x = p1.x - 2,
-		y = p1.y - 2,
-		w = 5,
-		h = 5,
-	}
-	sdl3.RenderFillRect(renderer, &dot1)
-
-	dot2 := sdl3.FRect {
-		x = p2.x - 2,
-		y = p2.y - 2,
-		w = 5,
-		h = 5,
-	}
-	sdl3.RenderFillRect(renderer, &dot2)
-
-	dot3 := sdl3.FRect {
-		x = p3.x - 2,
-		y = p3.y - 2,
-		w = 5,
-		h = 5,
-	}
-	sdl3.RenderFillRect(renderer, &dot3)
-
 	sdl3.RenderLine(renderer, p1[0], p1[1], p2[0], p2[1])
 	sdl3.RenderLine(renderer, p2[0], p2[1], p3[0], p3[1])
 	sdl3.RenderLine(renderer, p3[0], p3[1], p1[0], p1[1])
@@ -78,17 +54,17 @@ get_obj_center :: proc(obj: ^mesh.Obj) -> [3]f32 {
 		min_x = min(x.x, min_x)
 	}
 
-	for y in obj.verts[1:] {
+	for y in obj.verts[0:] {
 		max_y = max(y.y, max_y)
 	}
-	for y in obj.verts[1:] {
+	for y in obj.verts[0:] {
 		min_y = min(y.y, min_y)
 	}
 
-	for z in obj.verts[2:] {
+	for z in obj.verts[0:] {
 		max_z = max(z.z, max_z)
 	}
-	for z in obj.verts[2:] {
+	for z in obj.verts[0:] {
 		min_z = min(z.z, min_z)
 	}
 

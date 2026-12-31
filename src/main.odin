@@ -7,8 +7,13 @@ import sdl "vendor:sdl3"
 main :: proc() {
 	obj := mesh.read_obj("assets/cube.obj")
 	defer mesh.delete_obj(&obj)
-	fmt.println("Verts: ", len(obj.verts))
-	fmt.println("Faces: ", len(obj.faces))
+
+	obj2 := mesh.read_obj("assets/cone.obj")
+	defer mesh.delete_obj(&obj)
+
+	move_obj({-2.5, 0, 0}, &obj)
+	move_obj({2.5, 0, -5}, &obj2)
+
 	if !sdl.Init(sdl.INIT_VIDEO) {
 		fmt.println(sdl.GetError())
 		return
@@ -41,9 +46,11 @@ main :: proc() {
 
 		sdl.SetRenderDrawColor(renderer, 255, 255, 255, 255)
 		draw_obj(&obj, renderer)
+		draw_obj(&obj2, renderer)
 		sdl.RenderPresent(renderer)
 
 		rotate_obj_y(0.01, &obj)
+		rotate_obj_y(0.01, &obj2)
 
 
 		for sdl.PollEvent(&event) {
