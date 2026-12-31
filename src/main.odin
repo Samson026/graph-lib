@@ -27,8 +27,9 @@ main :: proc() {
 	}
 	defer sdl.DestroyRenderer(renderer)
 
-	buffer := make([]f32, 320 * 240)
+	buffer := make([]u32, 320 * 240)
 	defer delete(buffer)
+  z_buffer := make([]f32, 320 * 240)
 
 	objects := make([dynamic]mesh.Obj)
 	defer delete(objects)
@@ -62,10 +63,10 @@ main :: proc() {
 
 				for &obj in objects {
 					if rend.is_inside_obj(&obj, {f32(i), f32(j)}) {
-						buffer[index] = 255
+						buffer[index] = 0xFFFFFF
+
 					}
 				}
-
 			}
 		}
 
@@ -73,13 +74,7 @@ main :: proc() {
 			for j in 0 ..< 240 {
 				index := j * 320 + i
 
-				sdl.SetRenderDrawColor(
-					renderer,
-					u8(buffer[index]),
-					u8(buffer[index]),
-					u8(buffer[index]),
-					255,
-				)
+			  rend.set_render_draw_color_hex(renderer, buffer[index])
 				sdl.RenderPoint(renderer, f32(i), f32(j))
 			}
 		}

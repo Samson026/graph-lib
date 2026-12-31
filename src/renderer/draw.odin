@@ -1,6 +1,7 @@
 package renderer
 import mesh "../core"
 import "core:math"
+import sdl "vendor:sdl3"
 
 @(private = "file")
 cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
@@ -8,7 +9,7 @@ cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
 }
 
 @(private = "file")
-is_inside_triangle :: proc(p1, p2, p3, p: [2]f32) -> bool {
+is_inside_triangle :: proc(p1, p2, p3: [3]f32, p: [2]f32) -> bool {
 	area := cal_area(p1, p2, p3)
 
 	area1 := cal_area(p, p2, p3)
@@ -33,4 +34,13 @@ is_inside_obj :: proc(obj: ^mesh.Obj, p: [2]f32) -> bool {
 	}
 
 	return false
+}
+
+
+set_render_draw_color_hex :: proc(renderer: ^sdl.Renderer, rgba: u32) -> bool {
+	r := u8((rgba >> 24) & 0xFF)
+	g := u8((rgba >> 16) & 0xFF)
+	b := u8((rgba >> 8) & 0xFF)
+	a := u8(rgba & 0xFF)
+	return sdl.SetRenderDrawColor(renderer, r, g, b, a)
 }
