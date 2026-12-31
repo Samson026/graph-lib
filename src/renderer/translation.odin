@@ -1,5 +1,5 @@
-package main
-import mesh "./core"
+package renderer
+import mesh "../core"
 import "core:math"
 import "core:math/linalg"
 import "vendor:sdl3"
@@ -14,7 +14,7 @@ draw_triangle :: proc(p1, p2, p3: linalg.Vector2f32, renderer: ^sdl3.Renderer) {
 	sdl3.RenderLine(renderer, p3[0], p3[1], p1[0], p1[1])
 }
 
-cal_projection :: proc(vector: linalg.Vector3f32) -> linalg.Vector2f32 {
+cal_projection :: proc(vector: linalg.Vector3f32) -> [2]f32 {
 	aspect := SCREEN_WIDTH / SCREEN_HEIGHT
 
 	ndcX := (vector.x / vector.z) / f32(aspect)
@@ -23,7 +23,7 @@ cal_projection :: proc(vector: linalg.Vector3f32) -> linalg.Vector2f32 {
 	screenX := (ndcX + 1.0) * 0.5 * f32(SCREEN_WIDTH)
 	screenY := (1.0 - ndcY) * 0.5 * f32(SCREEN_HEIGHT)
 
-	return linalg.Vector2f32{screenX, screenY}
+	return [2]f32{screenX, screenY}
 }
 
 draw_obj :: proc(obj: ^mesh.Obj, renderer: ^sdl3.Renderer) {
