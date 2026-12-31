@@ -8,13 +8,13 @@ import "vendor:sdl3"
 SCREEN_HEIGHT := 240.0
 SCREEN_WIDTH := 320.0
 
-draw_triangel :: proc(p1, p2, p3: linalg.Vector2f32, renderer: ^sdl3.Renderer) {
+draw_triangle :: proc(p1, p2, p3: linalg.Vector2f32, renderer: ^sdl3.Renderer) {
 	sdl3.RenderLine(renderer, p1[0], p1[1], p2[0], p2[1])
 	sdl3.RenderLine(renderer, p2[0], p2[1], p3[0], p3[1])
 	sdl3.RenderLine(renderer, p3[0], p3[1], p1[0], p1[1])
 }
 
-cal_procjection :: proc(vector: linalg.Vector3f32) -> linalg.Vector2f32 {
+cal_projection :: proc(vector: linalg.Vector3f32) -> linalg.Vector2f32 {
 	aspect := SCREEN_WIDTH / SCREEN_HEIGHT
 
 	ndcX := (vector.x / vector.z) / f32(aspect)
@@ -28,10 +28,10 @@ cal_procjection :: proc(vector: linalg.Vector3f32) -> linalg.Vector2f32 {
 
 draw_obj :: proc(obj: ^mesh.Obj, renderer: ^sdl3.Renderer) {
 	for face in obj.faces {
-		draw_triangel(
-			cal_procjection(obj.verts[face[0]]),
-			cal_procjection(obj.verts[face[1]]),
-			cal_procjection(obj.verts[face[2]]),
+		draw_triangle(
+			cal_projection(obj.verts[face[0]]),
+			cal_projection(obj.verts[face[1]]),
+			cal_projection(obj.verts[face[2]]),
 			renderer,
 		)
 	}
