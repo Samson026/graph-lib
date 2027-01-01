@@ -1,5 +1,5 @@
 package renderer
-import "core:fmt"
+import "core:image"
 import "core:math"
 import "core:math/linalg"
 import sdl "vendor:sdl3"
@@ -10,6 +10,7 @@ SCREEN_HEIGHT :: 240
 Point :: struct {
 	cords: [2]f32,
 	depth: f32,
+	hex:   u32,
 }
 
 draw_triangle :: proc(p1, p2, p3: Point, renderer: ^sdl.Renderer) {
@@ -27,15 +28,15 @@ cal_projection :: proc(vector: [3]f32) -> Point {
 	screenX := (ndcX + 1.0) * 0.5 * f32(SCREEN_WIDTH)
 	screenY := (1.0 - ndcY) * 0.5 * f32(SCREEN_HEIGHT)
 
-	return Point{{screenX, screenY}, vector.z}
+	return Point{{screenX, screenY}, vector.z, 0}
 }
 
 draw_obj :: proc(obj: ^Obj, renderer: ^sdl.Renderer) {
 	for face in obj.faces {
 		draw_triangle(
-			cal_projection(obj.verts[face[0]]),
-			cal_projection(obj.verts[face[1]]),
-			cal_projection(obj.verts[face[2]]),
+			cal_projection(obj.verts[face.verts[0]]),
+			cal_projection(obj.verts[face.verts[1]]),
+			cal_projection(obj.verts[face.verts[2]]),
 			renderer,
 		)
 	}
@@ -57,28 +58,69 @@ is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool) {
 	}
 
 	if math.sum(areas[:]) - area < 0.01 {
+		// cal depth
 		weights := areas / math.sum(areas[:])
 		zs := [3]f32{p1.depth, p2.depth, p3.depth}
 		depth := linalg.dot(weights, zs)
 
-		return Point{p, depth}, true
+		return Point{p, depth, 0}, true
 	}
-
 	return {}, false
 }
 
+cal_hex :: proc(obj: ^Obj, face: Face, p: [2]f32) -> u32 {
+	v1 := cal_projection(obj.verts[face.verts[0]])
+	v2 := cal_projection(obj.verts[face.verts[1]])
+	v3 := cal_projection(obj.verts[face.verts[2]])
+
+	area := cal_area(v1.cords, v2.cords, v3.cords)
+
+	areas := [3]f32 {
+		cal_area(p, v2.cords, v3.cords),
+		cal_area(p, v3.cords, v1.cords),
+		cal_area(p, v1.cords, v2.cords),
+	}
+
+	weights := areas / math.sum(areas[:])
+
+	xs := [3]f32 {
+		obj.texture_cords[face.textures[0]].x,
+		obj.texture_cords[face.textures[1]].x,
+		obj.texture_cords[face.textures[2]].x,
+	}
+	ys := [3]f32 {
+		obj.texture_cords[face.textures[0]].y,
+		obj.texture_cords[face.textures[1]].y,
+		obj.texture_cords[face.textures[2]].y,
+	}
+
+	x := linalg.dot(weights, xs)
+	y := linalg.dot(weights, ys)
+
+	return sample_texture(obj.image, {x, y})
+}
+
+
 is_inside_obj :: proc(obj: ^Obj, p: [2]f32) -> (Point, bool) {
+	min_point := Point{p, math.INF_F32, 0}
+	min_face := Face{}
 	for face in obj.faces {
 		point, ok := is_inside_triangle(
-			cal_projection(obj.verts[face[0]]),
-			cal_projection(obj.verts[face[1]]),
-			cal_projection(obj.verts[face[2]]),
+			cal_projection(obj.verts[face.verts[0]]),
+			cal_projection(obj.verts[face.verts[1]]),
+			cal_projection(obj.verts[face.verts[2]]),
 			p,
 		)
 
-		if ok {
-			return point, true
+		if ok && point.depth < min_point.depth {
+			min_point.depth = point.depth
+			min_face = face
 		}
+	}
+
+	if min_point.depth != math.INF_F32 {
+		min_point.hex = cal_hex(obj, min_face, p)
+		return min_point, true
 	}
 
 	return {}, false

@@ -37,15 +37,13 @@ main :: proc() {
 	defer delete(objects)
 
 	cube := rend.read_obj("./assets/cube.obj")
-	cone := rend.read_obj("./assets/cone.obj")
+	cube.image = rend.load_texture("./assets/grass.jpeg")
 
 	defer rend.delete_obj(&cube)
-	defer rend.delete_obj(&cone)
 	append(&objects, cube)
-	append(&objects, cone)
 
-	rend.move_obj({-2.5, 0, 0}, &cube)
-	rend.move_obj({2.5, 0, -5}, &cone)
+	rend.move_obj({0, 0, 5}, &objects[0])
+
 
 	sdl.SetRenderLogicalPresentation(
 		renderer,
@@ -62,7 +60,7 @@ main :: proc() {
 		slice.fill(z_buffer, math.INF_F32)
 
 		rend.rotate_obj_x(0.01, &cube)
-		rend.rotate_obj_x(0.01, &cone)
+		rend.rotate_obj_y(0.01, &cube)
 
 
 		for i in 0 ..< rend.SCREEN_WIDTH {
@@ -73,7 +71,7 @@ main :: proc() {
 					point, ok := rend.is_inside_obj(&obj, {f32(i), f32(j)})
 					if ok {
 						if z_buffer[index] > point.depth {
-							buffer[index] = 0xFFFFFF
+							buffer[index] = point.hex
 							z_buffer[index] = point.depth
 						}
 					}
@@ -98,7 +96,5 @@ main :: proc() {
 				break main_loop
 			}
 		}
-
-		sdl.Delay(10)
 	}
 }
