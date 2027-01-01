@@ -1,7 +1,45 @@
 package renderer
-import mesh "../core"
+import "core:fmt"
 import "core:math"
+import "core:math/linalg"
 import sdl "vendor:sdl3"
+
+SCREEN_WIDTH :: 320
+SCREEN_HEIGHT :: 240
+
+Point :: struct {
+	cords: [2]f32,
+	depth: f32,
+}
+
+draw_triangle :: proc(p1, p2, p3: Point, renderer: ^sdl.Renderer) {
+	sdl.RenderLine(renderer, p1.cords[0], p1.cords[1], p2.cords[0], p2.cords[1])
+	sdl.RenderLine(renderer, p2.cords[0], p2.cords[1], p3.cords[0], p3.cords[1])
+	sdl.RenderLine(renderer, p3.cords[0], p3.cords[1], p1.cords[0], p1.cords[1])
+}
+
+cal_projection :: proc(vector: [3]f32) -> Point {
+	aspect := f32(SCREEN_WIDTH) / f32(SCREEN_HEIGHT)
+
+	ndcX := (vector.x / vector.z) / f32(aspect)
+	ndcY := (vector.y / vector.z) / f32(aspect)
+
+	screenX := (ndcX + 1.0) * 0.5 * f32(SCREEN_WIDTH)
+	screenY := (1.0 - ndcY) * 0.5 * f32(SCREEN_HEIGHT)
+
+	return Point{{screenX, screenY}, vector.z}
+}
+
+draw_obj :: proc(obj: ^Obj, renderer: ^sdl.Renderer) {
+	for face in obj.faces {
+		draw_triangle(
+			cal_projection(obj.verts[face[0]]),
+			cal_projection(obj.verts[face[1]]),
+			cal_projection(obj.verts[face[2]]),
+			renderer,
+		)
+	}
+}
 
 @(private = "file")
 cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
@@ -9,31 +47,41 @@ cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
 }
 
 @(private = "file")
-is_inside_triangle :: proc(p1, p2, p3: [3]f32, p: [2]f32) -> bool {
-	area := cal_area(p1, p2, p3)
+is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool) {
+	area := cal_area(p1.cords, p2.cords, p3.cords)
 
-	area1 := cal_area(p, p2, p3)
-	area2 := cal_area(p, p3, p1)
-	area3 := cal_area(p, p1, p2)
+	areas := [3]f32 {
+		cal_area(p, p2.cords, p3.cords),
+		cal_area(p, p3.cords, p1.cords),
+		cal_area(p, p1.cords, p2.cords),
+	}
 
-	return (area1 + area2 + area3) - area < 0.01
+	if math.sum(areas[:]) - area < 0.01 {
+		weights := areas / math.sum(areas[:])
+		zs := [3]f32{p1.depth, p2.depth, p3.depth}
+		depth := linalg.dot(weights, zs)
+
+		return Point{p, depth}, true
+	}
+
+	return {}, false
 }
 
-is_inside_obj :: proc(obj: ^mesh.Obj, p: [2]f32) -> bool {
+is_inside_obj :: proc(obj: ^Obj, p: [2]f32) -> (Point, bool) {
 	for face in obj.faces {
-		res := is_inside_triangle(
+		point, ok := is_inside_triangle(
 			cal_projection(obj.verts[face[0]]),
 			cal_projection(obj.verts[face[1]]),
 			cal_projection(obj.verts[face[2]]),
 			p,
 		)
 
-		if res {
-			return true
+		if ok {
+			return point, true
 		}
 	}
 
-	return false
+	return {}, false
 }
 
 
