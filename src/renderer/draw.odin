@@ -4,8 +4,8 @@ import "core:math"
 import "core:math/linalg"
 import sdl "vendor:sdl3"
 
-SCREEN_WIDTH :: 320
-SCREEN_HEIGHT :: 240
+SCREEN_WIDTH :: 640
+SCREEN_HEIGHT :: 480
 
 Point :: struct {
 	cords: [2]f32,
@@ -14,26 +14,25 @@ Point :: struct {
 }
 
 draw_triangle :: proc(p1, p2, p3: Point, buffer: ^[]u32, z_buffer: ^[]f32, obj: ^Obj, face: Face) {
-  max_x := int(clamp(max(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH-1))
-  min_x := int(clamp(min(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH-1))
-  max_y := int(clamp(max(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT-1))
-  min_y := int(clamp(min(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT-1))
+	max_x := int(clamp(max(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH - 1))
+	min_x := int(clamp(min(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH - 1))
+	max_y := int(clamp(max(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT - 1))
+	min_y := int(clamp(min(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT - 1))
 
-  for i := min_x; i < max_x; i+=1 {
-    for j := min_y; j < max_y; j+=1 {
-      index := j * SCREEN_WIDTH + i
-      point, ok, weights := is_inside_triangle(p1, p2, p3, {f32(i), f32(j)})
+	for i := min_x; i < max_x; i += 1 {
+		for j := min_y; j < max_y; j += 1 {
+			index := j * SCREEN_WIDTH + i
+			point, ok, weights := is_inside_triangle(p1, p2, p3, {f32(i), f32(j)})
 
 
-      
-      if ok && z_buffer[index] > point.depth {
-        point.hex = cal_hex(obj, face, point.cords, weights)
+			if ok && z_buffer[index] > point.depth {
+				point.hex = cal_hex(obj, face, point.cords, weights)
 
-        buffer[index] = point.hex
-        z_buffer[index] = point.depth
-      }
-    }
-  }
+				buffer[index] = point.hex
+				z_buffer[index] = point.depth
+			}
+		}
+	}
 }
 
 cal_projection :: proc(vector: [3]f32) -> Point {
@@ -50,17 +49,17 @@ cal_projection :: proc(vector: [3]f32) -> Point {
 
 draw_obj :: proc(obj: ^Obj, buffer: ^[]u32, z_buffer: ^[]f32) {
 	for face in obj.faces {
-    draw_triangle(
-      cal_projection(obj.verts[face.verts[0]]),
-      cal_projection(obj.verts[face.verts[1]]),
-      cal_projection(obj.verts[face.verts[2]]),
-      buffer,
-      z_buffer,
-      obj,
-      face
-      )
+		draw_triangle(
+			cal_projection(obj.verts[face.verts[0]]),
+			cal_projection(obj.verts[face.verts[1]]),
+			cal_projection(obj.verts[face.verts[2]]),
+			buffer,
+			z_buffer,
+			obj,
+			face,
+		)
 
-  }
+	}
 }
 
 @(private = "file")

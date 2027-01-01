@@ -1,11 +1,11 @@
 package renderer
 import "core:fmt"
 import "core:image"
+import _ "core:image/jpeg"
+import "core:image/png"
 import "core:os"
 import "core:strconv"
 import "core:strings"
-import"core:image/png"
-import _ "core:image/jpeg"
 Face :: struct {
 	verts:    [3]int,
 	textures: [3]int,
@@ -56,14 +56,14 @@ read_obj :: proc(obj_file: string) -> Obj {
 
 		// texture
 		case "vt":
-      x, x_ok := strconv.parse_f32(words[1])
-      y, y_ok := strconv.parse_f32(words[2])
+			x, x_ok := strconv.parse_f32(words[1])
+			y, y_ok := strconv.parse_f32(words[2])
 
-      if !x_ok || !y_ok {
-        continue
-      }
+			if !x_ok || !y_ok {
+				continue
+			}
 
-      append(&obj.texture_cords, [2]f32{x, y})
+			append(&obj.texture_cords, [2]f32{x, y})
 
 		case "f":
 			numbers_1 := strings.split(words[1], "/")
@@ -112,17 +112,17 @@ load_texture :: proc(texture_file: string) -> ^image.Image {
 }
 
 sample_texture :: proc(img: ^image.Image, points: [2]f32) -> u32 {
-  x := points.x * f32(img.width)
-  y := (1 - points.y) * f32(img.height)
+	x := points.x * f32(img.width)
+	y := (1 - points.y) * f32(img.height)
 
-  px := clamp(int(x), 0, img.width - 1)
-  py := clamp(int(y), 0, img.height - 1)
+	px := clamp(int(x), 0, img.width - 1)
+	py := clamp(int(y), 0, img.height - 1)
 	index := (int(py) * img.width + int(px)) * img.channels
 
 	return(
 		u32(img.pixels[index]) << 24 |
 		u32(img.pixels[index + 1]) << 16 |
 		u32(img.pixels[index + 2]) << 8 |
-    u32(255)
+		u32(255) \
 	)
 }
