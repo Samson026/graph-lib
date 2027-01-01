@@ -36,13 +36,18 @@ main :: proc() {
 	objects := make([dynamic]rend.Obj)
 	defer delete(objects)
 
-	cube := rend.read_obj("./assets/cube.obj")
-	cube.image = rend.load_texture("./assets/grass.jpeg")
-
-	defer rend.delete_obj(&cube)
-	append(&objects, cube)
-
-	rend.move_obj({0, 0, 5}, &objects[0])
+	positions := [6][3]f32{{0, 0, 5}, {3, 0, 5}, {0, 3, 5}, {3, 3, 5}, {-3, 0, 5}, {-3, 3, 5}}
+	for position in positions {
+		cube := rend.read_obj("./assets/cube.obj")
+		cube.image = rend.load_texture("./assets/grass.jpeg")
+		rend.move_obj(position, &cube)
+		append(&objects, cube)
+	}
+	defer {
+		for &obj in objects {
+			rend.delete_obj(&obj)
+		}
+	}
 
 
 	sdl.SetRenderLogicalPresentation(
@@ -59,25 +64,32 @@ main :: proc() {
 		slice.zero(buffer)
 		slice.fill(z_buffer, math.INF_F32)
 
-		rend.rotate_obj_x(0.01, &cube)
-		rend.rotate_obj_y(0.01, &cube)
-
-
-		for i in 0 ..< rend.SCREEN_WIDTH {
-			for j in 0 ..< rend.SCREEN_HEIGHT {
-				index := j * rend.SCREEN_WIDTH + i
-
-				for &obj in objects {
-					point, ok := rend.is_inside_obj(&obj, {f32(i), f32(j)})
-					if ok {
-						if z_buffer[index] > point.depth {
-							buffer[index] = point.hex
-							z_buffer[index] = point.depth
-						}
-					}
-				}
-			}
+		for &obj in objects {
+			rend.rotate_obj_x(0.02, &obj)
+			rend.rotate_obj_y(0.02, &obj)
 		}
+
+
+    for &obj in objects {
+      rend.draw_obj(&obj, &buffer, &z_buffer)
+    } 
+
+
+		// for i in 0 ..< rend.SCREEN_WIDTH {
+		// 	for j in 0 ..< rend.SCREEN_HEIGHT {
+		// 		index := j * rend.SCREEN_WIDTH + i
+		//
+		// 		for &obj in objects {
+		// 			point, ok := rend.is_inside_obj(&obj, {f32(i), f32(j)})
+		// 			if ok {
+		// 				if z_buffer[index] > point.depth {
+		// 					buffer[index] = point.hex
+		// 					z_buffer[index] = point.depth
+		// 				}
+		// 			}
+		// 		}
+		// 	}
+		// }
 
 		for i in 0 ..< rend.SCREEN_WIDTH {
 			for j in 0 ..< rend.SCREEN_HEIGHT {

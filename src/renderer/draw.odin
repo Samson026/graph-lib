@@ -13,10 +13,27 @@ Point :: struct {
 	hex:   u32,
 }
 
-draw_triangle :: proc(p1, p2, p3: Point, renderer: ^sdl.Renderer) {
-	sdl.RenderLine(renderer, p1.cords[0], p1.cords[1], p2.cords[0], p2.cords[1])
-	sdl.RenderLine(renderer, p2.cords[0], p2.cords[1], p3.cords[0], p3.cords[1])
-	sdl.RenderLine(renderer, p3.cords[0], p3.cords[1], p1.cords[0], p1.cords[1])
+draw_triangle :: proc(p1, p2, p3: Point, buffer: ^[]u32, z_buffer: ^[]f32, obj: ^Obj, face: Face) {
+  max_x := int(clamp(max(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH-1))
+  min_x := int(clamp(min(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH-1))
+  max_y := int(clamp(max(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT-1))
+  min_y := int(clamp(min(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT-1))
+
+  for i := min_x; i < max_x; i+=1 {
+    for j := min_y; j < max_y; j+=1 {
+      index := j * SCREEN_WIDTH + i
+      point, ok, weights := is_inside_triangle(p1, p2, p3, {f32(i), f32(j)})
+
+
+      
+      if ok && z_buffer[index] > point.depth {
+        point.hex = cal_hex(obj, face, point.cords, weights)
+
+        buffer[index] = point.hex
+        z_buffer[index] = point.depth
+      }
+    }
+  }
 }
 
 cal_projection :: proc(vector: [3]f32) -> Point {
@@ -31,15 +48,19 @@ cal_projection :: proc(vector: [3]f32) -> Point {
 	return Point{{screenX, screenY}, vector.z, 0}
 }
 
-draw_obj :: proc(obj: ^Obj, renderer: ^sdl.Renderer) {
+draw_obj :: proc(obj: ^Obj, buffer: ^[]u32, z_buffer: ^[]f32) {
 	for face in obj.faces {
-		draw_triangle(
-			cal_projection(obj.verts[face.verts[0]]),
-			cal_projection(obj.verts[face.verts[1]]),
-			cal_projection(obj.verts[face.verts[2]]),
-			renderer,
-		)
-	}
+    draw_triangle(
+      cal_projection(obj.verts[face.verts[0]]),
+      cal_projection(obj.verts[face.verts[1]]),
+      cal_projection(obj.verts[face.verts[2]]),
+      buffer,
+      z_buffer,
+      obj,
+      face
+      )
+
+  }
 }
 
 @(private = "file")
@@ -48,7 +69,7 @@ cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
 }
 
 @(private = "file")
-is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool) {
+is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool, [3]f32) {
 	area := cal_area(p1.cords, p2.cords, p3.cords)
 
 	areas := [3]f32 {
@@ -63,26 +84,12 @@ is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool) {
 		zs := [3]f32{p1.depth, p2.depth, p3.depth}
 		depth := linalg.dot(weights, zs)
 
-		return Point{p, depth, 0}, true
+		return Point{p, depth, 0}, true, weights
 	}
-	return {}, false
+	return {}, false, {}
 }
 
-cal_hex :: proc(obj: ^Obj, face: Face, p: [2]f32) -> u32 {
-	v1 := cal_projection(obj.verts[face.verts[0]])
-	v2 := cal_projection(obj.verts[face.verts[1]])
-	v3 := cal_projection(obj.verts[face.verts[2]])
-
-	area := cal_area(v1.cords, v2.cords, v3.cords)
-
-	areas := [3]f32 {
-		cal_area(p, v2.cords, v3.cords),
-		cal_area(p, v3.cords, v1.cords),
-		cal_area(p, v1.cords, v2.cords),
-	}
-
-	weights := areas / math.sum(areas[:])
-
+cal_hex :: proc(obj: ^Obj, face: Face, p: [2]f32, weights: [3]f32) -> u32 {
 	xs := [3]f32 {
 		obj.texture_cords[face.textures[0]].x,
 		obj.texture_cords[face.textures[1]].x,
@@ -101,30 +108,30 @@ cal_hex :: proc(obj: ^Obj, face: Face, p: [2]f32) -> u32 {
 }
 
 
-is_inside_obj :: proc(obj: ^Obj, p: [2]f32) -> (Point, bool) {
-	min_point := Point{p, math.INF_F32, 0}
-	min_face := Face{}
-	for face in obj.faces {
-		point, ok := is_inside_triangle(
-			cal_projection(obj.verts[face.verts[0]]),
-			cal_projection(obj.verts[face.verts[1]]),
-			cal_projection(obj.verts[face.verts[2]]),
-			p,
-		)
-
-		if ok && point.depth < min_point.depth {
-			min_point.depth = point.depth
-			min_face = face
-		}
-	}
-
-	if min_point.depth != math.INF_F32 {
-		min_point.hex = cal_hex(obj, min_face, p)
-		return min_point, true
-	}
-
-	return {}, false
-}
+// is_inside_obj :: proc(obj: ^Obj, p: [2]f32) -> (Point, bool) {
+// 	min_point := Point{p, math.INF_F32, 0}
+// 	min_face := Face{}
+// 	for face in obj.faces {
+// 		point, ok := is_inside_triangle(
+// 			cal_projection(obj.verts[face.verts[0]]),
+// 			cal_projection(obj.verts[face.verts[1]]),
+// 			cal_projection(obj.verts[face.verts[2]]),
+// 			p,
+// 		)
+//
+// 		if ok && point.depth < min_point.depth {
+// 			min_point.depth = point.depth
+// 			min_face = face
+// 		}
+// 	}
+//
+// 	if min_point.depth != math.INF_F32 {
+// 		min_point.hex = cal_hex(obj, min_face, p)
+// 		return min_point, true
+// 	}
+//
+// 	return {}, false
+// }
 
 
 set_render_draw_color_hex :: proc(renderer: ^sdl.Renderer, rgba: u32) -> bool {
