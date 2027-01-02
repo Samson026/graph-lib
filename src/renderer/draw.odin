@@ -14,10 +14,10 @@ Point :: struct {
 }
 
 draw_triangle :: proc(p1, p2, p3: Point, buffer: ^[]u32, z_buffer: ^[]f32, obj: ^Obj, face: Face) {
-	max_x := int(clamp(max(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH - 1))
-	min_x := int(clamp(min(p1.cords.x, p2.cords.x, p3.cords.x), 0, SCREEN_WIDTH - 1))
-	max_y := int(clamp(max(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT - 1))
-	min_y := int(clamp(min(p1.cords.y, p2.cords.y, p3.cords.y), 0, SCREEN_HEIGHT - 1))
+	max_x := int(clamp(max(p1.cords.x, p2.cords.x, p3.cords.x) + 1, 0, SCREEN_WIDTH - 1))
+	min_x := int(clamp(min(p1.cords.x, p2.cords.x, p3.cords.x) - 1, 0, SCREEN_WIDTH - 1))
+	max_y := int(clamp(max(p1.cords.y, p2.cords.y, p3.cords.y) + 1, 0, SCREEN_HEIGHT - 1))
+	min_y := int(clamp(min(p1.cords.y, p2.cords.y, p3.cords.y) - 1, 0, SCREEN_HEIGHT - 1))
 
 	for i := min_x; i < max_x; i += 1 {
 		for j := min_y; j < max_y; j += 1 {
@@ -26,7 +26,7 @@ draw_triangle :: proc(p1, p2, p3: Point, buffer: ^[]u32, z_buffer: ^[]f32, obj: 
 
 
 			if ok && z_buffer[index] > point.depth {
-				point.hex = cal_hex(obj, face, point.cords, weights)
+				point.hex = cal_hex(obj, face, point, weights)
 
 				buffer[index] = point.hex
 				z_buffer[index] = point.depth
@@ -68,40 +68,43 @@ cal_area :: proc(p1, p2, p3: [2]f32) -> f32 {
 }
 
 @(private = "file")
+edge_function :: proc(va, vb, p: [2]f32) -> f32 {
+	return linalg.cross(vb - va, vb - p)
+}
+
+@(private = "file")
 is_inside_triangle :: proc(p1, p2, p3: Point, p: [2]f32) -> (Point, bool, [3]f32) {
-	area := cal_area(p1.cords, p2.cords, p3.cords)
+	w1 := edge_function(p2.cords, p3.cords, p)
+	w2 := edge_function(p3.cords, p1.cords, p)
+	w3 := edge_function(p1.cords, p2.cords, p)
 
-	areas := [3]f32 {
-		cal_area(p, p2.cords, p3.cords),
-		cal_area(p, p3.cords, p1.cords),
-		cal_area(p, p1.cords, p2.cords),
-	}
-
-	if math.sum(areas[:]) - area < 0.01 {
-		// cal depth
-		weights := areas / math.sum(areas[:])
+	if (w1 >= 0 && w2 >= 0 && w3 >= 0) | (w1 <= 0 && w2 <= 0 && w3 <= 0) {
+		area := edge_function(p1.cords, p2.cords, p3.cords)
+		weights := [3]f32{w1 / area, w2 / area, w3 / area}
 		zs := [3]f32{p1.depth, p2.depth, p3.depth}
-		depth := linalg.dot(weights, zs)
+		depth := 1 / linalg.dot(weights, 1 / zs)
 
-		return Point{p, depth, 0}, true, weights
+		return {{p.x, p.y}, depth, 0}, true, weights
 	}
+
 	return {}, false, {}
 }
 
-cal_hex :: proc(obj: ^Obj, face: Face, p: [2]f32, weights: [3]f32) -> u32 {
-	xs := [3]f32 {
-		obj.texture_cords[face.textures[0]].x,
-		obj.texture_cords[face.textures[1]].x,
-		obj.texture_cords[face.textures[2]].x,
-	}
-	ys := [3]f32 {
-		obj.texture_cords[face.textures[0]].y,
-		obj.texture_cords[face.textures[1]].y,
-		obj.texture_cords[face.textures[2]].y,
-	}
+cal_hex :: proc(obj: ^Obj, face: Face, p: Point, weights: [3]f32) -> u32 {
+	p1 := obj.texture_cords[face.textures[0]]
+	p2 := obj.texture_cords[face.textures[1]]
+	p3 := obj.texture_cords[face.textures[2]]
 
-	x := linalg.dot(weights, xs)
-	y := linalg.dot(weights, ys)
+	zs := [3]f32 {
+		obj.verts[face.verts[0]].z,
+		obj.verts[face.verts[1]].z,
+		obj.verts[face.verts[2]].z,
+	}
+	xs := [3]f32{p1.x, p2.x, p3.x} / zs
+	ys := [3]f32{p1.y, p2.y, p3.y} / zs
+
+	x := linalg.dot(weights, xs) * p.depth
+	y := linalg.dot(weights, ys) * p.depth
 
 	return sample_texture(obj.image, {x, y})
 }

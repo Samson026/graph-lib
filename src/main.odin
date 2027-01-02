@@ -29,7 +29,7 @@ main :: proc() {
 
 	scene := scene_init()
 
-	positions := [3][3]f32{{0, 0, 5}, {3, 0, 5}, {-3, 0, 5}}
+	positions := [1][3]f32{{0, 0, 3}}
 	for position in positions {
 		cube := r.read_obj("./assets/cube.obj")
 		cube.image = r.load_texture("./assets/grass.jpeg")
@@ -46,11 +46,6 @@ main :: proc() {
 	event: sdl.Event
 	main_loop: for {
 
-		for &obj in scene.objects {
-			r.rotate_obj_x(0.02, &obj)
-		}
-
-
 		scene_render(&scene, renderer)
 		sdl.RenderPresent(renderer)
 
@@ -58,8 +53,28 @@ main :: proc() {
 			if event.type == .QUIT {
 				break main_loop
 			}
+			if event.type == .KEY_DOWN {
+				if event.key.scancode == .S {
+					for &cube in scene.objects {
+						r.rotate_obj_x(0.01, &cube)
+					}
+				}
+				if event.key.scancode == .W {
+					for &cube in scene.objects {
+						r.rotate_obj_x(-0.01, &cube)
+					}
+				}
+				if event.key.scancode == .A {
+					for &cube in scene.objects {
+						r.rotate_obj_y(-0.01, &cube)
+					}
+				}
+				if event.key.scancode == .D {
+					for &cube in scene.objects {
+						r.rotate_obj_y(0.01, &cube)
+					}
+				}
+			}
 		}
-
-		sdl.Delay(10)
 	}
 }
