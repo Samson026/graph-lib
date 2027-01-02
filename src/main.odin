@@ -50,31 +50,25 @@ main :: proc() {
 		scene_render(&scene, renderer)
 		sdl.RenderPresent(renderer)
 
+		num_keys: i32
+		keys := sdl.GetKeyboardState(&num_keys)
+
+		if keys[sdl.Scancode.W] {
+			r.rotate_obj_x(-0.01, &scene.objects[0])
+		}
+		if keys[sdl.Scancode.S] {
+			r.rotate_obj_x(0.01, &scene.objects[0])
+		}
+		if keys[sdl.Scancode.A] {
+			r.rotate_obj_y(-0.01, &scene.objects[0])
+		}
+		if keys[sdl.Scancode.D] {
+			r.rotate_obj_y(0.01, &scene.objects[0])
+		}
+
 		for sdl.PollEvent(&event) {
 			if event.type == .QUIT {
 				break main_loop
-			}
-			if event.type == .KEY_DOWN {
-				if event.key.scancode == .S {
-					for &cube in scene.objects {
-						r.rotate_obj_x(0.01, &cube)
-					}
-				}
-				if event.key.scancode == .W {
-					for &cube in scene.objects {
-						r.rotate_obj_x(-0.01, &cube)
-					}
-				}
-				if event.key.scancode == .A {
-					for &cube in scene.objects {
-						r.rotate_obj_y(-0.01, &cube)
-					}
-				}
-				if event.key.scancode == .D {
-					for &cube in scene.objects {
-						r.rotate_obj_y(0.01, &cube)
-					}
-				}
 			}
 		}
 	}
