@@ -6,6 +6,7 @@ import sdl "vendor:sdl3"
 
 SCREEN_WIDTH :: 640
 SCREEN_HEIGHT :: 480
+FOV :: 90.0
 
 Point :: struct {
 	cords: [2]f32,
@@ -36,15 +37,12 @@ draw_triangle :: proc(p1, p2, p3: Point, buffer: ^[]u32, z_buffer: ^[]f32, obj: 
 }
 
 cal_projection :: proc(vector: [3]f32) -> Point {
-	aspect := f32(SCREEN_WIDTH) / f32(SCREEN_HEIGHT)
+	d := (SCREEN_WIDTH / 2) / math.tan(FOV / 2)
 
-	ndcX := (vector.x / vector.z) / f32(aspect)
-	ndcY := (vector.y / vector.z) / f32(aspect)
+	x2d := (vector.x * f32(d)) / (vector.z) + f32(SCREEN_WIDTH) / 2
+	y2d := (-vector.y * f32(d)) / (vector.z) + f32(SCREEN_HEIGHT) / 2
 
-	screenX := (ndcX + 1.0) * 0.5 * f32(SCREEN_WIDTH)
-	screenY := (1.0 - ndcY) * 0.5 * f32(SCREEN_HEIGHT)
-
-	return Point{{screenX, screenY}, vector.z, 0}
+	return Point{{x2d, y2d}, vector.z, 0}
 }
 
 draw_obj :: proc(obj: ^Obj, buffer: ^[]u32, z_buffer: ^[]f32) {
