@@ -12,13 +12,16 @@ Scene :: struct {
 
 scene_init :: proc() -> Scene {
 	buffer := make([]u32, r.SCREEN_WIDTH * r.SCREEN_HEIGHT)
-	defer delete(buffer)
 	z_buffer := make([]f32, r.SCREEN_WIDTH * r.SCREEN_HEIGHT)
-	defer delete(z_buffer)
 	objects := make([dynamic]r.Obj)
-	defer delete(objects)
 
 	return Scene{buffer, z_buffer, objects}
+}
+
+scene_delete :: proc(scene: ^Scene) {
+	delete(scene.buffer)
+	delete(scene.z_buffer)
+	delete(scene.objects)
 }
 
 scene_render :: proc(scene: ^Scene, renderer: ^sdl3.Renderer) {

@@ -28,6 +28,7 @@ main :: proc() {
 	sdl.SetRenderLogicalPresentation(renderer, r.SCREEN_WIDTH, r.SCREEN_HEIGHT, .INTEGER_SCALE)
 
 	scene := scene_init()
+	defer scene_delete(&scene)
 
 	positions := [1][3]f32{{0, 0, 3}}
 	for position in positions {
